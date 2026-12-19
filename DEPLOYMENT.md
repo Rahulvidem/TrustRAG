@@ -2,16 +2,15 @@
 
 This guide describes the production topology, configuration, and release gates for TrustRAG. It is provider-agnostic: no production hosting target, domain, DNS, or production credentials are configured in this repository, so writing this guide does not deploy the application.
 
-## Render setup notes
+## Railway staging notes
 
-Render is the selected target. The source is in the private GitHub repository `Rahulvidem/TrustRAG`, but this workspace has no root `render.yaml` Blueprint yet.
+Railway is the selected target for a staging attempt because it supports private service networking and persistent volumes. The source is in the private GitHub repository `Rahulvidem/TrustRAG`, but no Railway services or service configuration have been created.
 
-- Connect the GitHub repository to Render, then add a Render [Blueprint](https://render.com/docs/blueprint-spec.md) at the repository root when the service plan and domain are decided. Keep all secret values out of the Blueprint; enter them in Render's environment settings.
-- Run the AI service as a Render [private service](https://render.com/docs/private-services) so only the backend can reach it. Bind it to the private interface and do not give it public ingress.
-- Render filesystems are ephemeral by default. The current backend stores PDFs under `backend/storage`; preserving uploads across deploys requires a [persistent disk](https://render.com/docs/disks) mounted at that directory. Render documents persistent disks as a paid-service feature.
-- Render's Free plan supports web services and static sites, but not private services. Free web services also spin down after inactivity and lose local files when they restart or redeploy. A Free-only deployment therefore cannot provide this guide's private-AI topology or durable uploads; do not expose the AI service publicly just to avoid paid services.
+- Railway [private networking](https://docs.railway.com/networking/private-networking) lets services in the same environment communicate through internal DNS without public ingress. Keep the AI service private and point the backend to its internal address.
+- Railway [Free plan limits](https://docs.railway.com/pricing) include $5/month of usage credits, up to 1 vCPU and 0.5 GB RAM per service; services can sleep after inactivity. [Volumes](https://docs.railway.com/volumes/reference) are limited to 0.5 GB and one per project on Free, and usage is metered. Set a hard usage limit and monitor it before deployment; free-tier availability and capacity are not a production guarantee.
+- Mount the backend's persistent volume at its private document-storage directory, `backend/storage`. Test uploads and persistence across redeploys using synthetic documents only.
 - The session cookie is `SameSite=Strict`. Keep frontend and API on the same origin or on HTTPS subdomains of one owned site with exact credentialed CORS settings; test sign-in in a real browser before launch.
-- MongoDB, durable Qdrant, embedding/LLM endpoints, and production SMTP still need separate approved providers/configuration. Review Render's service plan and expected charges before applying a Blueprint.
+- MongoDB replica-set, Qdrant, embedding/LLM endpoints, and SMTP still need separate providers/configuration. Do not put their credentials in this repository; enter them in the provider dashboards.
 
 ## Production topology
 
