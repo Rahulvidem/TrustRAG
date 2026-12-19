@@ -4,11 +4,12 @@ This guide describes the production topology, configuration, and release gates f
 
 ## Render setup notes
 
-Render is the selected target, but this workspace currently has no Git remote and no root `render.yaml` Blueprint. Render needs the source repository connected before it can build or deploy the app.
+Render is the selected target. The source is in the private GitHub repository `Rahulvidem/TrustRAG`, but this workspace has no root `render.yaml` Blueprint yet.
 
-- Create/connect a private GitHub repository, then add a Render [Blueprint](https://render.com/docs/blueprint-spec.md) at the repository root when the service plan and domain are decided. Keep all secret values out of the Blueprint; enter them in Render's environment settings.
+- Connect the GitHub repository to Render, then add a Render [Blueprint](https://render.com/docs/blueprint-spec.md) at the repository root when the service plan and domain are decided. Keep all secret values out of the Blueprint; enter them in Render's environment settings.
 - Run the AI service as a Render [private service](https://render.com/docs/private-services) so only the backend can reach it. Bind it to the private interface and do not give it public ingress.
 - Render filesystems are ephemeral by default. The current backend stores PDFs under `backend/storage`; preserving uploads across deploys requires a [persistent disk](https://render.com/docs/disks) mounted at that directory. Render documents persistent disks as a paid-service feature.
+- Render's Free plan supports web services and static sites, but not private services. Free web services also spin down after inactivity and lose local files when they restart or redeploy. A Free-only deployment therefore cannot provide this guide's private-AI topology or durable uploads; do not expose the AI service publicly just to avoid paid services.
 - The session cookie is `SameSite=Strict`. Keep frontend and API on the same origin or on HTTPS subdomains of one owned site with exact credentialed CORS settings; test sign-in in a real browser before launch.
 - MongoDB, durable Qdrant, embedding/LLM endpoints, and production SMTP still need separate approved providers/configuration. Review Render's service plan and expected charges before applying a Blueprint.
 
